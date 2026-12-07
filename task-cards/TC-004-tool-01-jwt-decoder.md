@@ -30,13 +30,13 @@ Per `ADR-0004` and `ADR-0006`, JWT decoding requires zero external libraries and
 ## 5. Acceptance Criteria
 1. Pasting a valid 3-segment JWT (`header.payload.signature`) renders pretty-printed JSON for Header and Payload, plus the raw Base64URL Signature segment.
 2. Standard claims (`iss`, `sub`, `aud`, `exp`, `nbf`, `iat`, `jti`) are displayed in a dedicated Claims summary when present; numeric `exp`, `nbf`, and `iat` display UTC ISO-8601 time, local time, and relative expiration status (`EXPIRED` vs. `VALID / NOT EXPIRED` against current time).
-3. Unsecured 2-segment tokens (`alg: "none"`, `header.payload.`) decode cleanly with an explicit warning noting the empty signature.
-4. Malformed tokens (wrong segment count, invalid Base64URL, or invalid JSON) display clear `.out.err` diagnostic messages without throwing uncaught errors.
-5. A permanent amber banner states: `"UNVERIFIED DECODED VIEW — Signature is NOT verified. JWT payloads are Base64URL-encoded, not encrypted."`
+3. Unsecured JWTs (JWS `alg: "none"`) are **three-segment strings with an empty signature** (`header.payload.` with trailing period, per RFC 7519 §6 / RFC 7515 §7.1 — not "two-segment tokens"): they decode cleanly with an explicit warning noting the empty signature. A two-segment input without the trailing period (`header.payload`) is rejected as a wrong-segment-count error under AC4.
+4. Malformed tokens (wrong segment count — including two-segment inputs and four or more segments, invalid Base64URL, or invalid JSON) display clear `.out.err` diagnostic messages without throwing uncaught errors.
+5. A permanent amber banner states: `"UNVERIFIED DECODED VIEW — Signature is NOT verified. JWT payloads are Base64URL-encoded, not encrypted."` Decoding never verifies signatures and never establishes token authenticity or integrity.
 6. Clicking `Clear` wipes the input and all output panels; `localStorage` never contains any pasted JWT text.
 
 ## 6. Tests
-- `tests/unit/jwt.test.ts`: Tests valid 3-segment token, `alg: "none"` token, Unicode characters in claims, expired vs. active `exp` timestamps, missing optional claims, malformed segment counts, invalid Base64URL, and invalid JSON payload, plus `fast-check` round-trip tests on arbitrary JSON claim objects.
+- `tests/unit/jwt.test.ts`: Tests valid 3-segment token; unsecured `alg: "none"` token (`header.payload.` — three segments, empty signature) decodes with empty-signature warning; two-segment input without trailing period rejected as wrong segment count; Unicode characters in claims; expired vs. active `exp` timestamps; missing optional claims; malformed segment counts; invalid Base64URL; and invalid JSON payload, plus `fast-check` round-trip tests on arbitrary JSON claim objects.
 - `tests/integration/jwt.view.test.ts`: Mounts `jwtTool`, tests paste -> decode -> copy -> clear flow, verifies warning banner text, and asserts `localStorage` contains zero token substrings.
 - Run: `npm run typecheck && npm run test`.
 

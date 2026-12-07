@@ -38,7 +38,7 @@ Per `ADR-0007`, user-supplied regular expressions can exhibit catastrophic backt
 ## 6. Tests
 - `tests/unit/regex.test.ts`: Tests valid patterns, `g`/`m`/`i`/`s`/`u`/`y`/`d` flags, numbered & named capture groups, empty matches (`a*`), invalid syntax errors, and match cap truncation.
 - `tests/integration/regex.view.test.ts`: Tests DOM highlight rendering with HTML special characters (`<script>alert(1)</script>` escaped safely as text nodes), capture group table rendering, and mocked worker timeout calling `terminate()` and recovering on the next input.
-- Run: `npm run typecheck && npm run test && npm run build` (verifying `regex.worker` compiles cleanly into `dist/`).
+- Run: `npm run typecheck && npm run test && npm run build` (verifying `regex.worker` compiles cleanly into `dist/` **and that the emitted `dist/assets/regex.worker-*.js` chunk is present in the Workbox precache manifest**, so the worker is available offline per TC-003 AC3).
 
 ## 7. Out of Scope
 - Regex replace/substitution mode or non-JavaScript regex flavors (PCRE/Python).

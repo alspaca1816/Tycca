@@ -19,6 +19,7 @@ Establish a **three-level automated testing architecture**:
 3. **Level 3 — Browser E2E & Offline Production Verification (`Playwright`):**
    - Run against `npm run build` + `npm run preview` (`http://localhost:4173`).
    - Programmatically wait for `navigator.serviceWorker.ready` and controller claim, toggle `context.setOffline(true)`, reload the page, navigate through all 13 tools, execute representative operations, assert zero failed external requests, and test Service Worker update banner activation.
+   - **Service Worker update lifecycle (audit addition, 2026-12-08):** because TC-003's update-banner integration tests use a mocked `onNeedRefresh`, actual update behavior is verified only at this level, against **two consecutive real production builds**: (1) build v1 and serve; (2) load page and establish Service Worker control; (3) rebuild with a changed version marker; (4) reload the page and verify the update notification appears; (5) verify the application does **not** reload without user approval (e.g. an in-page marker set before the update remains present); (6) verify the user-triggered reload activates the new version (new marker visible, controller updated). Specified as `tests/e2e/update.spec.ts` in TC-010.
 
 ## Alternatives Considered
 1. **Jest + Puppeteer:** Rejected because Vitest shares Vite's exact TypeScript/ESM/Worker resolution pipeline with zero duplicate config, and Playwright provides built-in `context.setOffline(true)` and multi-browser Service Worker inspection APIs.

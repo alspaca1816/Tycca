@@ -1,21 +1,21 @@
----
-
-## Deliverable 2: `docs/ARCHITECTURE.md`
-
-```markdown
 # System Architecture — DevTool Kit PWA
 
+> **Red-team audit note (2026-12-08):** This document previously ended mid-diagram at Section 3.2 with Sections 4–8 missing entirely. It has been restored from the eight accepted ADRs, `docs/REQUIREMENTS.md`, and the task cards. Baseline facts (file size, CSS state, repository inventory) were re-verified against the actual repository; the previously documented "CSS selector typo" was found not to exist and has been removed. No new architecture decisions were invented in this restoration; every restored section cites its governing ADR. Unresolved gaps are explicitly marked **[DECISION REQUIRED]**.
+
 ## 1. Executive Summary
-DevTool Kit PWA transforms an existing 335-line standalone single-file HTML utility (`dev-toolbox`) into a modular, zero-backend, offline-capable Progressive Web Application. The target architecture preserves the application's distinctive CRT phosphor-green terminal aesthetic and all seven existing tools while introducing six new developer utilities (`TOOL-01` through `TOOL-06`), Web Worker isolation for regex execution, Workbox-powered offline precaching, and a three-tier automated test suite.
+DevTool Kit PWA transforms an existing 550-line standalone single-file HTML utility (`dev-toolbox`) into a modular, zero-backend, offline-capable Progressive Web Application. The target architecture preserves the application's distinctive CRT phosphor-green terminal aesthetic and all seven existing tools while introducing six new developer utilities (`TOOL-01` through `TOOL-06`), Web Worker isolation for regex execution, Workbox-powered offline precaching, and a three-tier automated test suite.
+
+*(Baseline line count corrected from the previously documented "335 lines" — the actual `index.html` is 550 lines, verified directly against the repository during the red-team audit.)*
 
 ---
 
 ## 2. Current Baseline Architecture (As-Is)
 
 ### 2.1 Inventory of Existing Implementation
-The inspected baseline repository consists solely of a single standalone HTML file (`index.html`, 335 lines) with embedded `<style>` and `<script>` blocks:
-- **Delivery & Build:** No `package.json`, no bundler, no module system, no Service Worker, and no Web App Manifest. The header displays `offline ready` and the statusbar displays `mode: offline`, which are static labels rather than enforced PWA capabilities.
-- **UI & Visual System:** Retro CRT phosphor terminal (`#050705` outer background, `#0a0f0b` screen, `#3dfc8f` primary phosphor green, `#6faf87` dim text, `#1c3a2a` dark accents, `#ffb347` amber, `#ff5555` error red) with fixed CSS scanlines (`body::after`), monospace typography, left vertical navigation (`<nav id="nav">`), and a `<main>` panel container.
+The inspected baseline consists of a standalone HTML file (`index.html`, **550 lines**) with embedded `<style>` and `<script>` blocks, plus one additional repository file (see 2.3):
+
+- **Delivery & Build:** No `package.json`, no bundler, no module system, no Service Worker, and no Web App Manifest. The header displays `no network required` and the statusbar displays `mode: offline`, which are static labels rather than enforced PWA capabilities.
+- **UI & Visual System:** Retro CRT phosphor terminal (`#050705` outer background, `#0a0f0b` screen, `#3dfc8f` primary phosphor green, `#6faf87` dim text, `#1c3a2a` dark accents, `#ffb347` amber, `#ff5555` error red) with fixed CSS scanlines (`body::after`), monospace typography, left vertical navigation (`<nav id="nav">`), and a `<main>` panel container. A `#toast` element provides click-to-copy feedback, and `copyText()` implements a `navigator.clipboard` + `execCommand('copy')` fallback chain.
 - **Existing Tools (7 total, registered in `TOOL_META` array):**
   1. `json` (`{}`) — Format (`JSON.stringify(..., null, 2)`), minify (`JSON.stringify(...)`), validate, and character-position error context snippet.
   2. `base64` (`b64`) — Unicode-safe Base64 encode/decode via `TextEncoder`/`TextDecoder` + `btoa`/`atob`.
@@ -26,14 +26,23 @@ The inspected baseline repository consists solely of a single standalone HTML fi
   7. `case` (`Aa`) — Live multi-format string case converter (`camelCase`, `PascalCase`, `snake_case`, `kebab-case`, `CONSTANT_CASE`, `Title Case`, `UPPER CASE`, `lower case`).
 - **State & Storage:** Ephemeral DOM input values; `localStorage.getItem("devToolbox.tool")` stores only the active tool slug.
 - **Keyboard Navigation:** Global `keydown` listener maps keys `1`–`7` to switch tools when focus is outside `INPUT`, `TEXTAREA`, and `SELECT`.
+- **Baseline CSS state (verified):** The baseline stylesheet is correct. Line 18 of `index.html` contains the proper universal selector `* { box-sizing: border-box; margin: 0; padding: 0; }`. The previously documented "typo" (`- { ... }` instead of `* { ... }`) does not exist in the actual baseline and was a fabrication in earlier documentation. Extraction into `src/styles/terminal.css` (TC-001) must preserve this rule verbatim.
 
-### 2.2 Identified Baseline Limitations & Defects
-1. **CSS Selector Typo:** Line 18 of `index.html` contains `- { box-sizing: border-box; margin: 0; padding: 0; }` instead of `* { ... }`, leaving default `content-box` sizing active across elements.
-2. **No True Offline Caching or Installability:** Opening the app over HTTP/HTTPS and reloading offline fails because no Service Worker or `manifest.webmanifest` exists.
-3. **Monolithic Single-File Coupling:** All 7 tools share a single IIFE closure and flat HTML markup, making unit testing without a browser impossible and risking merge conflicts or DOM ID collisions as 6 complex tools are added.
+### 2.2 Identified Baseline Limitations
+*(Re-verified during the red-team audit; the fabricated CSS-selector defect has been removed and verified real limitations added.)*
+1. **No True Offline Caching or Installability:** Opening the app over HTTP/HTTPS and reloading offline fails because no Service Worker or `manifest.webmanifest` exists.
+2. **Monolithic Single-File Coupling:** All 7 tools share a single IIFE closure and flat HTML markup, making unit testing without a browser impossible and risking merge conflicts or DOM ID collisions as 6 complex tools are added.
+3. **`innerHTML` Usage in the Baseline:** The baseline writes `nav` buttons, UUID-list resets, and case-grid items via `innerHTML` (with statically defined strings only, so not currently exploitable). This pattern is prohibited in the migrated codebase (`ADR-0006`) — all new views must use `textContent` / `document.createElement`.
 4. **Main-Thread Execution Risk:** No Web Worker infrastructure exists to isolate catastrophic backtracking in user-supplied regular expressions (`TOOL-02`).
 5. **No Automated Testing:** Zero unit, integration, or end-to-end tests exist.
-6. **Keyboard Shortcut Ceiling:** Single-digit `1`–`7` shortcuts do not cover 13 tools without a defined shortcut strategy for tools 8–13.
+6. **Keyboard Shortcut Ceiling:** Single-digit `1`–`7` shortcuts do not cover 13 tools without a defined shortcut strategy for tools 8–13 (target strategy: `ADR-0003`, Section 5).
+7. **Inline Data-URI Favicon:** The baseline embeds the favicon as a `data:` SVG URI in `<head>`; the target replaces it with a locally bundled icon set (Section 7).
+
+### 2.3 Repository State at Red-Team Audit (2026-12-08)
+The repository working tree is clean with a single initial commit containing:
+- `index.html` — the 550-line baseline described above.
+- `src/core/tool-registry.ts` — a **pre-existing, type-only TypeScript module** (17 lines) that already defines `ToolCategory`, `ToolContext` (with `copy` and `setStatusHint`), and the `ToolDefinition` interface (including an optional `mount()` cleanup return). It is not referenced by `index.html` and plays no runtime role in the baseline. **TC-002 must extend/conform to this existing contract rather than create it from scratch**, and must reconcile its `shortcutKey` doc-comment (which suggests "Alt+letter or click for all") with `ADR-0003`'s ratified strategy (`Alt+1`..`Alt+3` and `[` / `]` cycling) — see Section 5.
+- **TC-001 artifacts are not yet present in this repository** (no `package.json`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`, `src/styles/terminal.css`, or `tests/` exist at audit time). All target-state descriptions below describe the architecture to be built, not current contents.
 
 ---
 
@@ -46,7 +55,7 @@ The inspected baseline repository consists solely of a single standalone HTML fi
 - **Ephemeral Privacy by Default:** User inputs live exclusively in memory/DOM during active use and are never written to browser persistence (`ADR-0005`, `ADR-0006`).
 - **Controlled Offline Lifecycle:** Workbox precaches all static assets, and Service Worker updates use explicit user-prompted activation (`registerType: 'prompt'`) so active user inputs are never lost to unexpected page reloads (`ADR-0002`).
 
-### 3.2 System & Component Architecture Diagram
+### 3.2 System & Component Architecture Diagram (Diagram 1 of 3)
 
 ```mermaid
 flowchart TB
@@ -93,3 +102,108 @@ flowchart TB
     T02 <-->|"postMessage / terminate()"| RegexWorker
     SW <--> Cache
     Shell -.->|"Controlled Update Prompt"| SW
+```
+
+### 3.3 Tool Execution & Worker Data Flow Diagram (Diagram 2 of 3)
+
+```mermaid
+flowchart LR
+    UserInput["User Input (pattern, flags, test text)"] --> View["regex.view.ts (debounce 120ms)"]
+    View -->|"requestId, pattern, flags, text, maxMatches"| Controller["Timeout Watchdog Controller (1500ms default)"]
+    Controller -->|"postMessage"| Worker["regex.worker.ts (isolated thread)"]
+    Worker --> Compile["new RegExp(pattern, flags)"]
+    Compile -->|"SyntaxError"| Worker
+    Compile --> MatchLoop["Safe match loop (zero-length advance)"]
+    MatchLoop -->|"results within deadline"| Controller
+    Controller --> Render["DOM rendering: matches, indices, groups, highlights (textContent / createElement only)"]
+    Watchdog["setTimeout watchdog"] -->|"deadline exceeded"| Terminate["worker.terminate() + .out.err timeout message"]
+    Terminate --> FreshWorker["Lazily respawn worker on next run"]
+```
+
+### 3.4 PWA Update Lifecycle Diagram (Diagram 3 of 3)
+
+```mermaid
+sequenceDiagram
+    participant Page as App Shell (page)
+    participant SWReg as Service Worker Registration
+    participant SW1 as Service Worker v1
+    participant SW2 as Service Worker v2 (waiting)
+    Note over Page,SW1: Initial load (online, secure context)
+    Page->>SW1: register + install
+    SW1->>SW1: precache all build assets
+    SW1->>Page: activate & claim controller
+    Note over Page,SW2: New build deployed / rebuilt
+    Page->>SWReg: periodic update check (or reload)
+    SWReg->>SW2: install (precache new hashed assets)
+    SW2--xSW1: no skipWaiting (registerType: 'prompt')
+    SW1->>Page: onNeedRefresh fires
+    Page->>Page: display [ UPDATE AVAILABLE — CLICK TO RELOAD ] banner
+    Note over Page: page does NOT reload without user approval (in-memory inputs preserved)
+    User->>Page: user clicks banner
+    Page->>SW2: updateServiceWorker(true) → skipWaiting
+    SW2->>SW1: activate, cleanupOutdatedCaches purges old caches
+    Page->>Page: page reload → new version controls
+```
+
+---
+
+## 4. Module & Tool Architecture (per `ADR-0001`, `ADR-0003`, `ADR-0004`)
+
+### 4.1 Directory & Module Layering
+The application shell, pure tool logic, DOM views, workers, and PWA assets are separated into isolated modules (full tree in `AGENTS.md` §4):
+- `src/main.ts` — sole bootstrap: shell mount, tool registration, SW registration & update banner.
+- `src/core/` — framework-free shared services: `tool-registry.ts` (the `ToolDefinition` contract; pre-existing type-only module), `storage.ts` (the only `localStorage` access point), `clipboard.ts` (copy + `#toast`).
+- `src/ui/components.ts` — safe terminal UI builders (header, output, copy, clear, banner).
+- `src/tools/<id>/<id>.core.ts` — pure, DOM-free, browser-storage-free computation returning discriminated results (`{ ok: true, ... } | { ok: false, error }`).
+- `src/tools/<id>/<id>.view.ts` — DOM view implementing `ToolDefinition` and delegating all computation to the core module (or a worker).
+- `src/workers/regex.worker.ts` — the only Web Worker (regex isolation, `ADR-0007`).
+
+### 4.2 ToolDefinition Contract
+The pre-existing `src/core/tool-registry.ts` already declares the ratified contract: `id`, `badge`, `navLabel`, `title`, `subtitle`, `description`, `category`, optional `shortcutKey`, and `mount(container, ctx)` returning `void | (() => void)` (a cleanup callback, used e.g. to clear the `ts` tool's 1-second interval on tool switch). `ToolContext` provides `copy()` and `setStatusHint()`. All 13 tools implement this single contract; adding a tool requires creating `src/tools/<new>/` and appending one entry to `src/tools/index.ts`.
+
+### 4.3 Dependency Policy
+Native browser APIs are used wherever sufficient (JWT decode, regex, JSON, crypto); the five audited runtime libraries (`diff`, `yaml`, `smol-toml`, `cronstrue`, `sql-formatter`) are locally bundled pure-ESM packages selected in `ADR-0004`. No other runtime packages are permitted. Library behavior is verified by tests, not assumed — notably: `yaml`'s `schema: 'core'` does **not** by itself reject unknown tags (see 6.2), and `smol-toml` requires `integersAsBigInt: true` to parse 64-bit integers beyond `Number.MAX_SAFE_INTEGER` (see TC-007).
+
+---
+
+## 5. ToolRegistry & Navigation (per `ADR-0003`)
+
+- `src/main.ts` registers all 13 `ToolDefinition` objects in a single declarative array (`src/tools/index.ts`), dynamically generating navigation buttons, panel containers, and keyboard shortcut mappings.
+- **Keyboard shortcuts (13 tools):** `1`–`9` map to tools 1–9 (`json`…`regex`), `0` maps to tool 10 (`diff`), `Alt+1`/`Alt+2`/`Alt+3` map to tools 11–13 (`converter`, `cron`, `sql`), and `[` / `]` cycle previous/next. Legacy keys `1`–`7` keep their exact baseline tool mapping (verified against `TOOL_META` order). Shortcuts apply only when focus is outside `INPUT`, `TEXTAREA`, and `SELECT`.
+- **Open item:** the pre-existing `tool-registry.ts` doc-comment suggests "Alt+letter or click for all" for tools beyond the top 10. `ADR-0003` is authoritative (`Alt+1`..`Alt+3`, `[` / `]` cycling); TC-002 must update the comment to match during implementation. *(Documentation-only discrepancy — no decision required, but noted for traceability.)*
+- Errors thrown inside one tool's `mount()` are isolated by a shell boundary wrapper so a single broken tool cannot take down the shell.
+
+---
+
+## 6. Security & Isolation Architecture
+
+### 6.1 Regex Worker Isolation (per `ADR-0007`)
+All user-supplied regex compilation and matching executes in a dedicated module Web Worker (`src/workers/regex.worker.ts`) under a main-thread watchdog (default `1500ms`). On timeout the main thread calls `worker.terminate()` — the only reliable browser mechanism to abort a blocked execution thread — displays an actionable error, and lazily respawns a fresh worker. Inside the worker, zero-length matches advance `lastIndex` by one code point (`u` flag) or UTF-16 unit to prevent infinite loops. Stale `requestId` responses from superseded requests are ignored; live evaluation is debounced (`120ms`).
+
+### 6.2 Client-Side Security Model (per `ADR-0006`)
+1. **Strict CSP** embedded in `index.html`: `default-src 'self'`, `script-src 'self'`, `worker-src 'self'`, `connect-src 'self'`, `img-src 'self' data:`, `object-src 'none'`, `form-action 'none'`.
+2. **XSS-safe DOM rendering:** `innerHTML` is prohibited with any user-derived data; all views construct DOM via `createElement` / `textContent`. (The baseline's own static-content `innerHTML` uses are not carried forward.)
+3. **Safe YAML parsing — verified mechanism (red-team audit, `yaml@2.x`):** `schema: 'core'` alone does **not** reject unknown/custom tags — it silently drops them (e.g. `!!js/function "…"` resolves to the plain string, `!!python/object/apply:os.system ["…"]` resolves to the plain args array) and only emits non-fatal `TAG_RESOLVE_FAILED` warnings on `doc.warnings`. The converter must therefore parse via `parseDocument(source, { schema: 'core' })` and **reject the input whenever any `TAG_RESOLVE_FAILED` warning is present**, surfacing a controlled error (tag name and line/column only; never echoing values). Additionally, `.nan` / `.inf` scalars silently resolve to `null` under the core schema, so explicit AST inspection (exported `Scalar` nodes) is required to emit the `FR-CNV-03` precision warnings. `__proto__` / `constructor` keys are stripped during object normalization.
+4. **Trust-boundary banners:** TOOL-01 (JWT: "decoding does not verify signatures; payloads are Base64URL-encoded, not encrypted") and TOOL-06 (SQL: "formatting does not validate semantics or execute queries").
+5. **Ephemeral privacy:** no tool input or output is ever written to `localStorage`, `sessionStorage`, `IndexedDB`, cookies, `CacheStorage`, or `console.log` (Section 8).
+
+---
+
+## 7. PWA & Offline Strategy (per `ADR-0002`)
+
+- **Precaching:** `vite-plugin-pwa` with Workbox `generateSW` precaches all build outputs (`index.html`, JS chunks — including the `regex.worker-*.js` production chunk introduced by TC-005 — CSS, `manifest.webmanifest`, and local icons) under content-hashed filenames.
+- **Offline navigation:** `navigateFallback: '/index.html'` so reloads and direct visits work offline.
+- **Cache invalidation:** `cleanupOutdatedCaches: true` purges outdated Workbox caches on activation.
+- **Controlled updates:** `registerType: 'prompt'`; no automatic `skipWaiting()`. A waiting worker triggers the in-app `[ UPDATE AVAILABLE — CLICK TO RELOAD ]` banner; the user controls the reload (see Diagram 3.4). The full lifecycle — including "no reload without user approval" and "user-triggered reload activates the new version" — is verified against two consecutive real production builds by the Playwright update scenario in TC-010.
+- **Secure context requirement:** Service Workers require `https://` or `http://localhost`; opening `dist/index.html` via `file://` cannot register a Service Worker.
+- **Icons:** 192×192, 512×512, and maskable 512×512 PNGs are generated locally by a reproducible, dependency-free script (TC-003), replacing the baseline's inline data-URI favicon.
+- **Deployment scope:** **Root deployment (`/`) is the only supported deployment target.** `start_url: "/"`, `navigateFallback: '/index.html'`, and the CSP assume serving from the domain root. Subpath deployment (e.g. `https://host/dev-toolbox/`) is out of current scope; supporting it would require a new requirement and base-aware `vite.config.ts` (`base`), manifest `start_url: './'`, and a relative navigation fallback. **[DECISION REQUIRED — Project Owner to confirm root-only scope; recommendation: keep root-only]** — evidence: every deployment-relevant document (ADR-0002, TC-003, AGENTS.md) consistently assumes root deployment.
+
+---
+
+## 8. State, Persistence & Privacy (per `ADR-0005`)
+
+- **Ephemeral in-memory input state:** all tool inputs, outputs, parsed structures, and diff buffers live only in memory and active DOM controls; closing or reloading the tab discards them permanently.
+- **Allowlisted UI preferences only:** the single `localStorage` key `devToolbox.prefs.v1` holds a JSON object restricted to `activeTool`, `sqlDialect`, `sqlIndent`, `cronDialect`, `diffView`. All `localStorage` access is centralized in `src/core/storage.ts` and wrapped in `try/catch` (private-browsing contexts).
+- **Legacy key migration (implemented in TC-002):** on first read, a pre-existing `devToolbox.tool` value is validated against the registered tool IDs, written into `devToolbox.prefs.v1` (invalid or unregistered legacy values fall back to the default tool `json`), and the legacy key is removed only after the new value is successfully written. A corrupt `devToolbox.prefs.v1` is reset to defaults.
+- **Prohibited storage mechanisms:** `sessionStorage`, `IndexedDB`, cookies, and storing user content in `CacheStorage`. No input history, auto-restore, or persistence of tool inputs/outputs may be added.

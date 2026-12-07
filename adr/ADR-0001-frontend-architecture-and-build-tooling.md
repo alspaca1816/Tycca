@@ -1,17 +1,11 @@
----
-
-## Deliverable 3: Architecture Decision Records (`adr/`)
-
-### `adr/ADR-0001-frontend-architecture-and-build-tooling.md`
-
-```markdown
 # ADR-0001: Zero-Framework TypeScript Architecture with Vite Build Tooling
 
 - **Status:** Accepted
 - **Date:** 2026-12-07
+- **Audit correction:** 2026-12-08 (baseline line count corrected; fabricated CSS-typo implementation step removed — see Context and Implementation Implications)
 
 ## Context
-The existing `dev-toolbox` repository consists of a single 335-line `index.html` file written in vanilla HTML, CSS, and JavaScript with a custom retro CRT terminal UI and seven working developer tools. We need to add six complex tools (`JWT Decoder`, `Regex Tester` with Web Worker isolation, `Text Diff`, `JSON/YAML/TOML Converter`, `Cron Explainer`, and `SQL Formatter`), local npm libraries, Workbox Service Worker precaching, and automated unit/integration/E2E testing.
+The existing `dev-toolbox` repository consists of a 550-line `index.html` file written in vanilla HTML, CSS, and JavaScript with a custom retro CRT terminal UI and seven working developer tools, plus a pre-existing type-only `src/core/tool-registry.ts` module. We need to add six complex tools (`JWT Decoder`, `Regex Tester` with Web Worker isolation, `Text Diff`, `JSON/YAML/TOML Converter`, `Cron Explainer`, and `SQL Formatter`), local npm libraries, Workbox Service Worker precaching, and automated unit/integration/E2E testing.
 
 ## Problem
 How should we structure the frontend codebase and build pipeline so that 13 tools, local npm dependencies, and a Web Worker are modular, type-safe, and offline-bundled without rewriting the existing terminal UI or introducing unnecessary framework complexity?
@@ -32,7 +26,7 @@ Adopt **Vite (`vite`) + strict TypeScript (`ES2022`) + Vanilla DOM Modules** whi
 
 ## Implementation Implications
 - Create `package.json`, `tsconfig.json`, and `vite.config.ts`.
-- Fix the baseline CSS typo (`- { box-sizing: border-box; }` -> `* { box-sizing: border-box; }`) when extracting `src/styles/terminal.css`.
+- Extract `src/styles/terminal.css` verbatim from the baseline `<style>` block, preserving the verified `* { box-sizing: border-box; margin: 0; padding: 0; }` universal selector (the previously documented `- { ... }` selector typo was found not to exist in the actual baseline during the 2026-12-08 red-team audit and requires no fix).
 - Wrap all 7 legacy tools into `src/tools/<id>/` modules with zero behavioral regressions.
 
 ## References

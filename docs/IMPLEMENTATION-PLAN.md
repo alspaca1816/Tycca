@@ -1,8 +1,3 @@
----
-
-## Deliverable 6: `docs/IMPLEMENTATION_PLAN.md`
-
-```markdown
 # Implementation Plan — DevTool Kit PWA
 
 ## 1. Execution Phases & Critical Path
@@ -18,8 +13,8 @@ The implementation is decomposed into **4 sequential phases** across **11 self-c
 
 | Phase | Task ID | Title | Dependencies | Target Scope |
 | :--- | :--- | :--- | :--- | :--- |
-| **Phase 1: Foundation** | `TC-001` | Project Scaffolding, Vite + TS Build & Baseline CSS Fix | None | `package.json`, `tsconfig.json`, `vite.config.ts`, `src/styles/terminal.css`, `vitest.config.ts` |
-| **Phase 1: Foundation** | `TC-002` | Application Shell, ToolRegistry & Legacy 7 Tools Migration | `TC-001` | `src/main.ts`, `src/core/*`, `src/ui/components.ts`, `src/tools/{json,base64,url,hash,uuid,ts,case}/*` |
+| **Phase 1: Foundation** | `TC-001` | Project Scaffolding, Vite + TS Build & Baseline CSS Extraction | None | `package.json`, `tsconfig.json`, `vite.config.ts`, `src/styles/terminal.css`, `vitest.config.ts` |
+| **Phase 1: Foundation** | `TC-002` | Application Shell, ToolRegistry & Legacy 7 Tools Migration | `TC-001` | `src/main.ts`, `src/core/*`, `src/ui/components.ts`, `src/tools/{json,base64,url,hash,uuid,ts,case}/*`, `vitest.config.ts` (activate coverage thresholds) |
 | **Phase 1: Foundation** | `TC-003` | PWA Manifest, Local Icons, Workbox SW & Update Banner | `TC-002` | `vite.config.ts`, `index.html`, `public/icons/*`, `src/main.ts` |
 | **Phase 2: Core Tools** | `TC-004` | `TOOL-01` — JWT Decoder (`jwt`) | `TC-002` | `src/tools/jwt/*`, `tests/unit/jwt.test.ts`, `tests/integration/jwt.view.test.ts` |
 | **Phase 2: Core Tools** | `TC-005` | `TOOL-02` — Regex Tester with Web Worker Isolation (`regex`) | `TC-002` | `src/workers/regex.worker.ts`, `src/tools/regex/*`, `tests/unit/regex.test.ts`, `tests/integration/regex.view.test.ts` |
@@ -38,7 +33,7 @@ The implementation is decomposed into **4 sequential phases** across **11 self-c
 ## 3. Approval Checkpoints (`CP-0` through `CP-5`)
 
 ### `CP-0` — Baseline Confirmation
-- **Required Evidence:** Verified inventory of the single-file `index.html` baseline (7 existing tools, CRT CSS variables, CSS `*` box-sizing bug, `devToolbox.tool` localStorage key, absence of SW/manifest/tests).
+- **Required Evidence:** Verified inventory of the single-file `index.html` baseline (550 lines, 7 existing tools, CRT CSS variables, verified-correct `* { box-sizing: border-box }` universal selector, `devToolbox.tool` localStorage key, pre-existing type-only `src/core/tool-registry.ts`, absence of SW/manifest/tests). *(Red-team audit 2026-12-08: the previously documented CSS selector typo does not exist in the actual baseline.)*
 - **Required Reviewers:** Staff Software Architect, Project Owner.
 - **Objective Pass Conditions:** All 7 existing tools and baseline constraints are documented accurately in `docs/ARCHITECTURE.md` with zero fabricated files.
 - **Failure Conditions:** Assumed frameworks, unverified file paths, or omitted baseline tools.
@@ -52,7 +47,7 @@ The implementation is decomposed into **4 sequential phases** across **11 self-c
 - **Permitted Actions After Approval:** Finalize Task Cards (`CP-2`).
 
 ### `CP-2` — Implementation-Readiness Approval
-- **Required Evidence:** `AGENTS.md`, `docs/REQUIREMENTS.md` (with full traceability matrix), `docs/TESTING.md`, `docs/IMPLEMENTATION_PLAN.md`, `backlog.md`, and `task-cards/TC-001` through `TC-011`.
+- **Required Evidence:** `AGENTS.md`, `docs/REQUIREMENTS.md` (with full traceability matrix), `docs/TESTING.md`, `docs/IMPLEMENTATION-PLAN.md`, `backlog.md`, and `task-cards/TC-001` through `TC-011`.
 - **Required Reviewers:** Project Owner, Lead Architect.
 - **Objective Pass Conditions:** Every requirement maps to a Task Card, objective acceptance criteria, and test file; Task Card dependencies form a valid DAG; no overlapping file conflicts.
 - **Failure Conditions:** Vague acceptance criteria, missing test commands, or unmapped requirements.
@@ -70,7 +65,7 @@ The implementation is decomposed into **4 sequential phases** across **11 self-c
 - **Required Reviewers:** Automated Test Runner + Independent Reviewer.
 - **Objective Pass Conditions:** All acceptance criteria in the active Task Card pass; coverage on `*.core.ts` is >= 90%; zero regressions in existing tools.
 - **Failure Conditions:** Failing tests, missing edge-case coverage, `innerHTML` XSS risk, or persistence of user input.
-- **Permitted Actions After Approval:** Advance to the next Task Card in `docs/IMPLEMENTATION_PLAN.md`.
+- **Permitted Actions After Approval:** Advance to the next Task Card in `docs/IMPLEMENTATION-PLAN.md`.
 
 ### `CP-5` — Release Readiness
 - **Required Evidence:** Passing `npm run test:coverage`, `npm run build`, and `npm run test:e2e` (including full 13-tool offline reload test); verified security/privacy checklist (`TC-011`).
