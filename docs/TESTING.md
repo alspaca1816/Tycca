@@ -1,0 +1,84 @@
+# Testing & Verification Architecture — DevTool Kit PWA
+
+## 1. Testing Philosophy
+Testing is an architectural invariant, not a post-implementation checklist. Every feature must prove:
+1. **Functional & Edge-Case Correctness:** Pure parsing/formatting functions handle valid, empty, malformed, boundary, and adversarial inputs deterministically.
+2. **Responsiveness & Safety:** Pathological regular expressions cannot freeze the UI thread, and untrusted input cannot execute scripts or corrupt DOM structure.
+3. **Genuine Offline Autonomy:** A compiled production bundle (`dist/`) served over HTTP/HTTPS installs its Service Worker, precaches every asset, and operates with full functionality when network connectivity is severed.
+
+---
+
+## 2. Three-Level Testing Pyramid
+
+### Level 1 — Pure Unit & Property-Based Tests (`tests/unit/`)
+- **Runner:** Vitest (`environment: 'node'`) + `fast-check`.
+- **Target:** `src/tools/<id>/<id>.core.ts` and `src/core/*.ts`.
+- **Mandatory Coverage Matrix per Tool:**
+  - **Legacy 7 Tools (`json`, `base64`, `url`, `hash`, `uuid`, `ts`, `case`):** Regression parity for all baseline inputs/errors.
+  - **JWT (`jwt.test.ts`):** Valid 3-segment JWT, `alg: "none"` 2-segment JWT, malformed dot count, invalid Base64URL characters, corrupted JSON header/payload, missing claims, `exp`/`nbf`/`iat` formatting (past vs. future), non-numeric `exp` handling, and `fast-check` round-trip encoding tests.
+  - **Regex (`regex.test.ts`):** Valid patterns, invalid syntax (`SyntaxError`), global (`g`) vs. non-global single match, multiline (`m`), dotAll (`s`), unicode (`u`), indices (`d`), capture groups (numbered & named), zero-length matches (`a*`, `^`), large inputs, and worker timeout termination (`(a+)+$` on adversarial string).
+  - **Text Diff (`diff.test.ts`):** Identical texts, completely different texts, single/multi-line insertions, deletions, replacements, empty inputs (one or both), leading/trailing whitespace preservation vs. `ignoreWhitespace: true`, and large-input threshold fallback.
+  - **Converter (`converter.test.ts`):** All 6 directions (`JSON->YAML`, `JSON->TOML`, `YAML->JSON`, `YAML->TOML`, `TOML->JSON`, `TOML->YAML`), nested objects, arrays, booleans, numbers, `null` handling (error/warning when targeting TOML), invalid syntax with line details, TOML date/time coercion warnings, TOML `BigInt` precision warnings, YAML anchor/alias expansion warnings, unsafe YAML tag rejection (`!!js/function`), and `fast-check` JSON/YAML/TOML round-trip invariants on safe primitives/objects.
+  - **Cron (`cron.test.ts`):** Standard 5-field expressions (`*/15 * * * *`, `0 9 * * 1-5`), Extended 6-field with seconds (`30 0 12 * * *`), Quartz 6/7-field (`0 0 12 ? * MON-FRI`, `0 15 10 L * ? 2026`), invalid field counts, out-of-range values (`60` minutes, `25` hours, `32` DOM), Quartz tokens rejected in Standard 5-field mode, and day-of-week (`0` vs `7`) interpretation.
+  - **SQL (`sql.test.ts`):** `mysql`, `postgresql`, `sqlite`, `tsql` dialects, nested subqueries, `JOIN`s, line (`--`) and block (`/* */`) comments, quoted string literals preserved intact, Common Table Expressions (`WITH ... AS`), indent (`2`, `4`, `tab`) and keyword case (`upper`, `lower`, `preserve`) options, and malformed SQL handling.
+
+### Level 2 — Component & Shell Integration Tests (`tests/integration/`)
+- **Runner:** Vitest (`environment: 'happy-dom'`).
+- **Target:** `src/main.ts`, `ToolRegistry`, `src/ui/components.ts`, and all `*.view.ts` modules.
+- **What Tests Must Prove:**
+  - All 13 tools mount cleanly into `<main>` without uncaught exceptions.
+  - Clicking nav buttons and pressing keys `1`–`9`, `0` switches tools and updates `devToolbox.prefs.v1`.
+  - Copy buttons invoke clipboard helper and trigger `#toast`; Clear buttons reset inputs and outputs.
+  - Error states render `.out.err` with `role="alert"` / `aria-live="polite"`.
+  - `localStorage` contains zero user input strings after running every tool.
+
+### Level 3 — Browser End-to-End & Offline Verification (`tests/e2e/`)
+- **Runner:** Playwright (`@playwright/test`) against `npm run build` + `npm run preview`.
+- **Mandatory Offline Verification Procedure (`tests/e2e/offline.spec.ts`):**
+  1. Build production bundle (`npm run build`).
+  2. Start static preview server (`vite preview --port 4173 --strictPort`).
+  3. Open `http://localhost:4173/` in Chromium with network enabled.
+  4. Wait until `navigator.serviceWorker.ready` resolves and `navigator.serviceWorker.controller` is non-null (reloading once online if needed for initial claim).
+  5. Verify `manifest.webmanifest` loads (`HTTP 200`) and all manifest icons resolve from cache.
+  6. Enable offline mode (`await context.setOffline(true)`).
+  7. Reload the page (`await page.reload()`) and verify the terminal shell renders with zero console/page errors.
+  8. Navigate sequentially through all 13 tools (7 legacy + 6 new) and execute one representative operation on each.
+  9. Assert zero outbound requests to external hosts and zero failed local asset fetches.
+- **Browser-Specific Notes:** Chromium supports full Playwright `context.setOffline(true)` + Service Worker interception reliably in headless CI. Firefox/WebKit Service Worker offline behavior may differ under automation and should be documented if enabled.
+
+---
+
+## 3. Coverage & Regression Rules
+- **Minimum Coverage Thresholds (enforced in `vitest.config.ts`):**
+  - `src/tools/**/*.core.ts`: **>= 90%** line and branch coverage.
+  - `src/core/**/*.ts`: **>= 85%** line coverage.
+- **Regression Rule:** Every Task Card from `TC-002` onward must execute `npm run test` (running all prior unit and integration suites) and confirm zero regressions in existing tools before marking the task complete.
+
+---
+
+## 4. Exact Execution Commands
+
+```bash
+# 1. Dependency installation
+npm install
+
+# 2. Local development server (secure localhost context)
+npm run dev
+
+# 3. TypeScript static typecheck
+npm run typecheck
+
+# 4. Unit + Integration tests (Levels 1 & 2)
+npm run test
+
+# 5. Unit + Integration coverage report
+npm run test:coverage
+
+# 6. Production build (generates dist/, manifest, and Workbox sw.js)
+npm run build
+
+# 7. Serve production build locally
+npm run preview
+
+# 8. End-to-End & Offline verification (Level 3)
+npm run test:e2e
