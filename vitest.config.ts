@@ -1,6 +1,14 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
+const pwaRegisterStub = fileURLToPath(new URL('./tests/stubs/pwa-register.ts', import.meta.url));
+
 export default defineConfig({
+  resolve: {
+    alias: {
+      'virtual:pwa-register': pwaRegisterStub,
+    },
+  },
   test: {
     environment: 'node',
     css: true,

@@ -27,7 +27,7 @@ Enforce four mandatory security and privacy controls:
 - **Negative:** Requires disciplined DOM node construction in view modules (`*.view.ts`).
 
 ## Risks
-- Inline `<style>` in Vite dev mode or Workbox scripts must comply with CSP (`style-src 'self' 'unsafe-inline'`, `script-src 'self'`). Verified during `TC-003` and `TC-010`.
+- Vite's dev-only style injection/HMR overlay may be constrained by the production policy's `style-src 'self'`; the production policy deliberately omits `'unsafe-inline'` for both scripts and styles. The production build is verified in `TC-003` (real Chromium load with zero CSP/console errors) and again during `TC-010`.
 
 ## Implementation Implications
 - Audit all views during `TC-010` / `TC-011` for zero `innerHTML` assignments on dynamic data and zero `console.log` calls on user inputs.

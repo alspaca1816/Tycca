@@ -32,6 +32,7 @@ Testing is an architectural invariant, not a post-implementation checklist. Ever
   - Error states render `.out.err` with `role="alert"` / `aria-live="polite"`.
   - `localStorage` contains zero user input strings after running every tool.
   - **Storage migration (`NFR-SEC-03`, `tests/unit/storage.test.ts`):** legacy `devToolbox.tool` values (valid, invalid, unregistered) are migrated into a schema-validated `devToolbox.prefs.v1`; the legacy key is removed only after the new value is written; corrupt `prefs.v1` JSON resets to defaults; no tool input/output is ever persisted.
+   - **PWA shell (`NFR-OFF-01`..`06`, `NFR-SEC-02`; `tests/integration/pwa-shell.test.ts`):** mocked registration callbacks verify that `onNeedRefresh` reveals the exact `[ UPDATE AVAILABLE — CLICK TO RELOAD ]` banner, that only user activation calls `updateServiceWorker(true)`, that active input is not cleared, that online/offline events update `.statusbar`, that registration is distinguished from actual offline readiness, and that unsupported or insecure contexts degrade without throwing. These are UI/integration tests, not proof of the real browser update lifecycle.
   - **Accessibility (`NFR-A11Y-01`, per-tool `*.view.test.ts` + `shell.test.ts`):** (a) every interactive control has a non-empty accessible name (`<label>` association or `aria-label`); (b) all controls are reachable and operable by keyboard; (c) the stylesheet defines visible `:focus` / `:focus-visible` styles for interactive elements; (d) navigation uses semantic `<nav>` with `<button>` elements and outputs use status/alert semantics; (e) each tool's error path renders into an ARIA live region.
 
 ### Level 3 — Browser End-to-End & Offline Verification (`tests/e2e/`)
@@ -84,12 +85,15 @@ npm run test
 # 5. Unit + Integration coverage report
 npm run test:coverage
 
-# 6. Production build (generates dist/, manifest, and Workbox sw.js)
+# 6. Regenerate local PWA icons (deterministic; run twice to verify byte equality)
+npm run icons
+
+# 7. Production build (generates dist/, manifest, and Workbox sw.js)
 npm run build
 
-# 7. Serve production build locally
+# 8. Serve production build locally
 npm run preview
 
-# 8. End-to-End & Offline verification (Level 3)
+# 9. End-to-End & Offline verification (Level 3)
 npm run test:e2e
 ```

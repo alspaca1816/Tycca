@@ -9,9 +9,16 @@ import {
 } from './core/tool-registry';
 import { tools as legacyTools } from './tools';
 import { appendDescription, appendTermHeader, createElement } from './ui/components';
+import {
+  connectPwa,
+  createPwaUi,
+  type PwaController,
+  type PwaIntegration,
+} from './ui/pwa';
 
 export interface AppOptions {
   tools?: readonly ToolDefinition[];
+  pwa?: PwaIntegration;
 }
 
 export interface AppHandle {
@@ -31,6 +38,7 @@ export function mountApp(root: HTMLElement, options: AppOptions = {}): AppHandle
 
   const shell = createElement('div', 'shell');
   const term = createElement('div', 'term');
+  const pwaUi = createPwaUi();
 
   const chrome = createElement('div', 'chrome');
   const dots = createElement('div', 'dots');
@@ -46,7 +54,7 @@ export function mountApp(root: HTMLElement, options: AppOptions = {}): AppHandle
   const menuLabel = createElement('div', 'menu-label', 'TOOLS');
   menuLabel.setAttribute('aria-hidden', 'true');
   const menuFoot = createElement('div', 'menu-foot');
-  menuFoot.append('v1.0 · local', document.createElement('br'), 'offline ready');
+  menuFoot.append('v1.0 · local', document.createElement('br'), pwaUi.offlineFoot);
   nav.append(menuLabel, menuFoot);
 
   const main = createElement('main');
@@ -103,13 +111,17 @@ export function mountApp(root: HTMLElement, options: AppOptions = {}): AppHandle
   const modeStatus = createElement('span');
   modeStatus.append(
     createElement('span', 'key', 'mode:'),
-    document.createTextNode(' offline · '),
+    pwaUi.networkStatus,
+    document.createTextNode(' · '),
+    createElement('span', 'key', 'sw:'),
+    pwaUi.swStatus,
+    document.createTextNode(' · '),
     createElement('span', 'key', 'exit:'),
     document.createTextNode(' not today'),
   );
   statusbar.append(shortcutStatus, modeStatus);
 
-  term.append(chrome, termBody, statusbar);
+  term.append(chrome, pwaUi.banner, termBody, statusbar);
   shell.append(term);
 
   const toast = createElement('div');
@@ -119,6 +131,10 @@ export function mountApp(root: HTMLElement, options: AppOptions = {}): AppHandle
   toast.setAttribute('aria-live', 'polite');
   toast.setAttribute('aria-atomic', 'true');
   root.append(shell, toast);
+
+  const pwaController: PwaController | undefined = options.pwa
+    ? connectPwa(pwaUi, options.pwa)
+    : undefined;
 
   const clipboard = createClipboard(toast);
   const context: ToolContext = {
@@ -202,6 +218,7 @@ export function mountApp(root: HTMLElement, options: AppOptions = {}): AppHandle
       destroyed = true;
       document.removeEventListener('keydown', onKeyDown);
       for (const cleanup of cleanups.values()) cleanup();
+      pwaController?.destroy();
       clipboard.dispose();
       root.replaceChildren();
     },
@@ -211,5 +228,12 @@ export function mountApp(root: HTMLElement, options: AppOptions = {}): AppHandle
 const appRoot = document.getElementById('app');
 if (appRoot && !appRoot.hasAttribute('data-app-mounted')) {
   appRoot.setAttribute('data-app-mounted', '');
-  mountApp(appRoot);
+  mountApp(appRoot, {
+    pwa: {
+      loadRegister: async () => {
+        const { registerSW } = await import('virtual:pwa-register');
+        return (options) => registerSW(options);
+      },
+    },
+  });
 }

@@ -6,6 +6,7 @@
   "description": "Offline-first, client-side developer utilities in a CRT terminal interface.",
   "scripts": {
     "dev": "vite",
+    "icons": "node scripts/generate-icons.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

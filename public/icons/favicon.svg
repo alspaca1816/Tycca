@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>DevTool Kit</title>
+  <rect width="64" height="64" fill="#050705"/>
+  <rect x="1" y="1" width="62" height="62" fill="none" stroke="#1e3527" stroke-width="1"/>
+  <path d="M19.2 19.2 L33.9 32 L19.2 44.8" fill="none" stroke="#3dfc8f" stroke-width="9" stroke-linecap="square" opacity=".18"/>
+  <path d="M19.2 19.2 L33.9 32 L19.2 44.8" fill="none" stroke="#3dfc8f" stroke-width="5.8" stroke-linecap="square"/>
+  <path d="M37.1 42.6 H49.3" stroke="#3dfc8f" stroke-width="5.8" stroke-linecap="square"/>
+</svg>

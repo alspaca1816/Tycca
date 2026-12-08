@@ -51,6 +51,19 @@
   .cursor { display: inline-block; width: 8px; height: 14px; background: var(--phos); vertical-align: middle; animation: blink 1.1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
 
+  /* controlled service-worker update prompt */
+  .update-banner { border-bottom: 1px solid var(--amber); background: #1a1207; }
+  .update-banner[hidden] { display: none; }
+  .update-banner .update-action {
+    display: block; width: 100%; background: none; border: none; color: var(--amber);
+    font-family: inherit; font-size: 13px; text-align: center; padding: 9px 12px;
+    cursor: pointer; letter-spacing: .5px; text-shadow: 0 0 6px rgba(255,179,71,.4);
+  }
+  .update-banner .update-action:hover { background: var(--amber); color: #1a1207; text-shadow: none; }
+  .update-banner .update-action:focus-visible { outline: 2px solid var(--amber); outline-offset: -3px; }
+  .update-banner .update-action:disabled { cursor: wait; opacity: .75; }
+  .update-banner .update-action:disabled:hover { background: none; color: var(--amber); text-shadow: 0 0 6px rgba(255,179,71,.4); }
+
   .term-body { display: flex; flex: 1; min-height: 0; }
 
   /* command menu */
@@ -116,6 +129,7 @@
   nav button:focus-visible,
   .btn:focus-visible,
   .copy:focus-visible,
+  .update-action:focus-visible,
   select:focus-visible,
   textarea:focus-visible,
   input[type=text]:focus-visible,
@@ -172,6 +186,11 @@
     color: var(--phos-dim); font-size: 11.5px;
   }
   .statusbar .key { color: var(--phos-dark); }
+  .statusbar .status-network[data-state="offline"] { color: var(--amber); }
+  .statusbar .status-sw[data-state="registered"] { color: var(--phos-dim); }
+  .statusbar .status-sw[data-state="ready"] { color: var(--phos); }
+  .statusbar .status-sw[data-state="error"] { color: var(--red); }
+  .menu-foot .pwa-foot[data-state="ready"] { color: var(--phos-dim); }
   kbd { background: var(--phos-dark); color: var(--phos); padding: 0 6px; font-family: inherit; font-size: 11px; }
 
   ::-webkit-scrollbar { width: 9px; height: 9px; }
