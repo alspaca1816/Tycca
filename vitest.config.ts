@@ -9,6 +9,16 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html'],
       include: ['src/**/*.ts'],
+      exclude: ['src/main.ts'],
+      thresholds: {
+        'src/tools/**/*.core.ts': {
+          lines: 90,
+          branches: 90,
+        },
+        'src/core/**/*.ts': {
+          lines: 85,
+        },
+      },
     },
   },
 });

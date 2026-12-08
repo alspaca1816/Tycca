@@ -47,6 +47,7 @@
   .chrome .dots .y { background: #2a2412; box-shadow: 0 0 6px #ffb34766; }
   .chrome .dots .g { background: #122a18; box-shadow: 0 0 6px #3dfc8f66; }
   .chrome .title { color: var(--phos-dim); flex: 1; text-align: center; }
+  .chrome-spacer { width: 60px; }
   .cursor { display: inline-block; width: 8px; height: 14px; background: var(--phos); vertical-align: middle; animation: blink 1.1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
 
@@ -76,6 +77,7 @@
   /* main console */
   main { flex: 1; padding: 16px 20px; overflow-y: auto; min-width: 0; }
   .panel { display: flex; flex-direction: column; gap: 10px; }
+  .panel[hidden] { display: none; }
   .term-head {
     color: var(--phos-dim); letter-spacing: 1px; margin-bottom: 6px; white-space: nowrap; overflow: hidden;
   }
@@ -83,7 +85,7 @@
   .term-head::after { content: "───────────────────────────────────────────────────────────"; color: var(--phos-dark); margin-left: 10px; }
   .desc { color: var(--phos-dim); }
   .desc::before { content: ";; "; color: var(--phos-dark); }
-  .prompt { color: var(--phos-dim); }
+  .prompt { color: var(--phos-dim); display: block; }
   .prompt::before { content: "$ "; color: var(--phos-dark); }
 
   textarea, input[type=text] {
@@ -111,6 +113,18 @@
     font-family: inherit; font-size: 13px; padding: 7px 8px; outline: none; cursor: pointer;
   }
 
+  nav button:focus-visible,
+  .btn:focus-visible,
+  .copy:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  input[type=text]:focus-visible,
+  .case-item:focus-visible,
+  .uuids button:focus-visible {
+    outline: 2px solid var(--phos);
+    outline-offset: 2px;
+  }
+
   .out {
     background: #060a07; border: 1px solid var(--line); border-left: 3px solid var(--phos-dark);
     padding: 10px 12px; min-height: 42px; white-space: pre-wrap; word-break: break-all;
@@ -119,8 +133,8 @@
   .out.err { color: var(--red); border-left-color: var(--red); text-shadow: 0 0 5px rgba(255,85,85,.4); }
   .out.ok  { border-left-color: var(--phos); }
   .out-head { display: flex; justify-content: space-between; align-items: center; }
-  .out-head label { color: var(--phos-dark); text-transform: uppercase; letter-spacing: 1.5px; font-size: 11px; }
-  .out-head label::before { content: "── "; }
+  .out-head label, .out-head .out-label { color: var(--phos-dark); text-transform: uppercase; letter-spacing: 1.5px; font-size: 11px; }
+  .out-head label::before, .out-head .out-label::before { content: "── "; }
   .copy {
     background: none; border: 1px solid var(--line); color: var(--phos-dim);
     font-family: inherit; font-size: 11.5px; padding: 3px 6px; cursor: pointer;
@@ -130,14 +144,20 @@
   .copy:hover { color: var(--phos); border-color: var(--phos); }
 
   .case-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
-  .case-item { background: #060a07; border: 1px solid var(--line); padding: 8px 11px; cursor: pointer; }
+  .case-item {
+    background: #060a07; border: 1px solid var(--line); padding: 8px 11px; cursor: pointer;
+    color: var(--phos); font-family: inherit; font-size: 13px; text-align: left; width: 100%;
+  }
   .case-item:hover { border-color: var(--phos); }
   .case-item b { color: var(--phos-dark); font-size: 10.5px; text-transform: uppercase; letter-spacing: 1.5px; display: block; margin-bottom: 4px; font-weight: 400; }
   .case-item code { font-size: 12.5px; word-break: break-all; }
 
   .uuids { display: flex; flex-direction: column; gap: 5px; }
   .uuids .out { min-height: 0; cursor: pointer; }
+  .uuids button.out { width: 100%; font-family: inherit; font-size: 13px; text-align: left; }
   .uuids .out:hover { border-color: var(--phos); }
+
+  .banner { border: 1px solid var(--amber); color: var(--amber); padding: 8px 11px; line-height: 1.5; }
 
   #toast {
     position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(90px);
