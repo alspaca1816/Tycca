@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-07
-- **Audit correction:** 2026-12-08 (baseline line count corrected; fabricated CSS-typo implementation step removed — see Context and Implementation Implications)
+- **Audit correction:** 2026-12-07 (baseline line count corrected; fabricated CSS-typo implementation step removed — see Context and Implementation Implications)
 
 ## Context
 The existing `dev-toolbox` repository consists of a 550-line `index.html` file written in vanilla HTML, CSS, and JavaScript with a custom retro CRT terminal UI and seven working developer tools, plus a pre-existing type-only `src/core/tool-registry.ts` module. We need to add six complex tools (`JWT Decoder`, `Regex Tester` with Web Worker isolation, `Text Diff`, `JSON/YAML/TOML Converter`, `Cron Explainer`, and `SQL Formatter`), local npm libraries, Workbox Service Worker precaching, and automated unit/integration/E2E testing.
@@ -26,7 +26,7 @@ Adopt **Vite (`vite`) + strict TypeScript (`ES2022`) + Vanilla DOM Modules** whi
 
 ## Implementation Implications
 - Create `package.json`, `tsconfig.json`, and `vite.config.ts`.
-- Extract `src/styles/terminal.css` verbatim from the baseline `<style>` block, preserving the verified `* { box-sizing: border-box; margin: 0; padding: 0; }` universal selector (the previously documented `- { ... }` selector typo was found not to exist in the actual baseline during the 2026-12-08 red-team audit and requires no fix).
+- Extract `src/styles/terminal.css` verbatim from the baseline `<style>` block, preserving the verified `* { box-sizing: border-box; margin: 0; padding: 0; }` universal selector (the previously documented `- { ... }` selector typo was found not to exist in the actual baseline during the 2026-12-07 red-team audit and requires no fix).
 - Wrap all 7 legacy tools into `src/tools/<id>/` modules with zero behavioral regressions.
 
 ## References

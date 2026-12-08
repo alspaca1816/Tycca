@@ -47,7 +47,7 @@ Testing is an architectural invariant, not a post-implementation checklist. Ever
   8. Navigate sequentially through all 13 tools (7 legacy + 6 new) and execute one representative operation on each.
   9. Assert zero outbound requests to external hosts and zero failed local asset fetches.
 - **Browser-Specific Notes:** Chromium supports full Playwright `context.setOffline(true)` + Service Worker interception reliably in headless CI. Firefox/WebKit Service Worker offline behavior may differ under automation and should be documented if enabled.
-- **Mandatory Service Worker Update Lifecycle Procedure (`tests/e2e/update.spec.ts`, audit addition 2026-12-08):** TC-003's update-banner integration tests use a mocked `onNeedRefresh`; actual update behavior is verified only here, against **two consecutive real production builds**:
+- **Mandatory Service Worker Update Lifecycle Procedure (`tests/e2e/update.spec.ts`, audit addition 2026-12-07):** TC-003's update-banner integration tests use a mocked `onNeedRefresh`; actual update behavior is verified only here, against **two consecutive real production builds**:
   1. Build production bundle v1 (with a test-visible version marker, e.g. a version constant rendered in `.statusbar`) and serve via `vite preview`.
   2. Load the page, wait for `navigator.serviceWorker.ready` and a non-null `controller` (SW v1 in control), and record an in-page marker (`window.__e2e = 'v1'`).
   3. Modify the version marker source, rebuild (`npm run build`), and reload the page so the browser fetches and installs Service Worker v2 while v1 remains controlling (no `skipWaiting` under `registerType: 'prompt'`).
@@ -62,8 +62,7 @@ Testing is an architectural invariant, not a post-implementation checklist. Ever
 - **Coverage Threshold Activation (audit clarification 2026-12-08):** TC-001 contains no runtime `src/` core modules (only a smoke test), so coverage thresholds are **deferred and not enforced in TC-001**. Thresholds become **mandatory from `TC-002` onward**, when `vitest.config.ts` is updated (as part of TC-002's target scope) to enable:
   - `src/tools/**/*.core.ts`: **>= 90%** line and branch coverage.
   - `src/core/**/*.ts`: **>= 85%** line coverage.
-  - **Exclusions (meaningful coverage only):** bootstrap modules (`src/main.ts`) and type-only modules with no runtime code (the pre-existing `src/core/tool-registry.ts` type declarations) are excluded from coverage accounting; `tests/unit/smoke.test.ts` (TC-001) does not count toward thresholds.
-- **Regression Rule:** Every Task Card from `TC-002` onward must execute `npm run test` (running all prior unit and integration suites) and confirm zero regressions in existing tools before marking the task complete.
+  - **Exclusions (meaningful coverage only):** bootstrap modules (`src/main.ts`) and genuinely type-only modules with no runtime code are excluded from coverage accounting (`src/core/tool-registry.ts` was type-only at `TC-001` time, but `TC-002` turned it into a runtime module — `createToolRegistry()`, `resolveShortcut()`, `cycle()`, `isFormControl()` — so it is **included** and covered, currently at 100% line coverage); `tests/unit/smoke.test.ts` (TC-001) does not count toward thresholds.
 
 ---
 

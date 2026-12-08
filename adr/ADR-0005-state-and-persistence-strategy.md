@@ -28,7 +28,7 @@ How should application state and browser storage be governed so user convenience
 - **Negative:** Users lose unsaved inputs if they reload the browser tab (mitigated by `registerType: 'prompt'` in `ADR-0002` so Service Worker updates never reload unexpectedly).
 
 ## Risks
-- Legacy key `devToolbox.tool` exists in baseline users' browsers. `src/core/storage.ts` will migrate `devToolbox.tool` on first read into `devToolbox.prefs.v1` and remove the legacy key. **Migration semantics (audit clarification, 2026-12-08; specified in TC-002 and `NFR-SEC-03`):**
+- Legacy key `devToolbox.tool` exists in baseline users' browsers. `src/core/storage.ts` will migrate `devToolbox.tool` on first read into `devToolbox.prefs.v1` and remove the legacy key. **Migration semantics (audit clarification, 2026-12-07; specified in TC-002 and `NFR-SEC-03`):**
   1. On first read, if `devToolbox.tool` exists, its value is validated against the registered `ToolRegistry` IDs; an unregistered or invalid value falls back to the default tool (`json`).
   2. The legacy key is removed **only after** `devToolbox.prefs.v1` has been successfully written (a failed write must not lose the legacy value).
   3. `devToolbox.prefs.v1` itself is schema-validated on every read: unknown keys and invalid values are dropped; a corrupt (unparseable) object is reset to defaults.

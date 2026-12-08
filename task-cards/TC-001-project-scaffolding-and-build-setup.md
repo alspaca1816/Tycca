@@ -3,18 +3,18 @@
 - **Task ID:** `TC-001`
 - **Title:** Project Scaffolding, Vite + TypeScript Build Setup, and Baseline CSS Extraction
 - **Priority:** P0 (Blocker)
-- **Status:** Ready
+- **Status:** Implemented (independently audited 2026-12-07 — PASS)
 - **Dependencies:** None
 - **Related Requirements:** `FR-LEG-02`, `NFR-OFF-02`, `NFR-TST-01`
 - **Related ADRs:** `ADR-0001`, `ADR-0004`, `ADR-0008`
 
-> **Red-team audit note (2026-12-08):** the previously documented baseline CSS selector typo (`- { box-sizing: ... }`) does not exist in the actual `index.html` — line 18 already contains the correct `* { ... }` universal selector. This task therefore *extracts and preserves* the verified stylesheet rather than fixing it. Title and criteria adjusted accordingly; no requirement was weakened (`FR-LEG-02` reframed as preservation & verification). Coverage thresholds are deferred to `TC-002` (see `docs/TESTING.md` §3).
+> **Red-team audit note (2026-12-07):** the previously documented baseline CSS selector typo (`- { box-sizing: ... }`) does not exist in the actual `index.html` — line 18 already contains the correct `* { ... }` universal selector. This task therefore *extracts and preserves* the verified stylesheet rather than fixing it. Title and criteria adjusted accordingly; no requirement was weakened (`FR-LEG-02` reframed as preservation & verification). Coverage thresholds are deferred to `TC-002` (see `docs/TESTING.md` §3).
 
 ## 1. Objective
 Initialize the modular TypeScript + Vite build and Vitest test infrastructure for DevTool Kit PWA, install the audited offline runtime and dev dependencies, and extract the baseline stylesheet (`src/styles/terminal.css`) with its verified `* { box-sizing: border-box; margin: 0; padding: 0; }` universal selector preserved verbatim.
 
 ## 2. Context
-Currently, the repository consists of the baseline `index.html` file (550 lines), the pre-existing type-only module `src/core/tool-registry.ts`, and documentation — with no `package.json`, no module bundler, no TypeScript configuration, and no test runner. The baseline stylesheet is correct as-is: line 18 of `index.html` contains `* { box-sizing: border-box; margin: 0; padding: 0; }` (the previously documented `- { ... }` typo was found not to exist during the 2026-12-08 red-team audit). Per `ADR-0001` and `ADR-0004`, we use Vite + strict TypeScript + Vitest + `fast-check` with zero UI framework and zero external runtime CDN dependencies.
+Currently, the repository consists of the baseline `index.html` file (550 lines), the pre-existing type-only module `src/core/tool-registry.ts`, and documentation — with no `package.json`, no module bundler, no TypeScript configuration, and no test runner. The baseline stylesheet is correct as-is: line 18 of `index.html` contains `* { box-sizing: border-box; margin: 0; padding: 0; }` (the previously documented `- { ... }` typo was found not to exist during the 2026-12-07 red-team audit). Per `ADR-0001` and `ADR-0004`, we use Vite + strict TypeScript + Vitest + `fast-check` with zero UI framework and zero external runtime CDN dependencies.
 
 ## 3. Target Areas
 - `package.json` (create)

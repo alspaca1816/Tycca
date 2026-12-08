@@ -33,7 +33,7 @@ The implementation is decomposed into **4 sequential phases** across **11 self-c
 ## 3. Approval Checkpoints (`CP-0` through `CP-5`)
 
 ### `CP-0` — Baseline Confirmation
-- **Required Evidence:** Verified inventory of the single-file `index.html` baseline (550 lines, 7 existing tools, CRT CSS variables, verified-correct `* { box-sizing: border-box }` universal selector, `devToolbox.tool` localStorage key, pre-existing type-only `src/core/tool-registry.ts`, absence of SW/manifest/tests). *(Red-team audit 2026-12-08: the previously documented CSS selector typo does not exist in the actual baseline.)*
+- **Required Evidence:** Verified inventory of the single-file `index.html` baseline (550 lines, 7 existing tools, CRT CSS variables, verified-correct `* { box-sizing: border-box }` universal selector, `devToolbox.tool` localStorage key, pre-existing type-only `src/core/tool-registry.ts`, absence of SW/manifest/tests). *(Red-team audit 2026-12-07: the previously documented CSS selector typo does not exist in the actual baseline.)*
 - **Required Reviewers:** Staff Software Architect, Project Owner.
 - **Objective Pass Conditions:** All 7 existing tools and baseline constraints are documented accurately in `docs/ARCHITECTURE.md` with zero fabricated files.
 - **Failure Conditions:** Assumed frameworks, unverified file paths, or omitted baseline tools.

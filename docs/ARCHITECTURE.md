@@ -38,11 +38,25 @@ The inspected baseline consists of a standalone HTML file (`index.html`, **550 l
 6. **Keyboard Shortcut Ceiling:** Single-digit `1`–`7` shortcuts do not cover 13 tools without a defined shortcut strategy for tools 8–13 (target strategy: `ADR-0003`, Section 5).
 7. **Inline Data-URI Favicon:** The baseline embeds the favicon as a `data:` SVG URI in `<head>`; the target replaces it with a locally bundled icon set (Section 7).
 
-### 2.3 Repository State at Red-Team Audit (2026-12-08)
-The repository working tree is clean with a single initial commit containing:
+### 2.3 Repository State at Initial Red-Team Audit (2026-12-07, pre-`TC-001` — Historical Snapshot)
+
+> **Read this as history, not as the current repository.** The following inventory was captured during the initial architecture audit, *before* `TC-001` and `TC-002` were implemented. It is preserved for traceability. See §2.4 for the current state of the repository.
+
+At that audit time, the repository working tree was clean with a single initial commit containing:
 - `index.html` — the 550-line baseline described above.
 - `src/core/tool-registry.ts` — a **pre-existing, type-only TypeScript module** (17 lines) that already defines `ToolCategory`, `ToolContext` (with `copy` and `setStatusHint`), and the `ToolDefinition` interface (including an optional `mount()` cleanup return). It is not referenced by `index.html` and plays no runtime role in the baseline. **TC-002 must extend/conform to this existing contract rather than create it from scratch**, and must reconcile its `shortcutKey` doc-comment (which suggests "Alt+letter or click for all") with `ADR-0003`'s ratified strategy (`Alt+1`..`Alt+3` and `[` / `]` cycling) — see Section 5.
 - **TC-001 artifacts are not yet present in this repository** (no `package.json`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`, `src/styles/terminal.css`, or `tests/` exist at audit time). All target-state descriptions below describe the architecture to be built, not current contents.
+
+### 2.4 Current Implementation State (after `TC-001` and `TC-002`, independently audited 2026-12-07)
+
+Section 2.3 above is a historical snapshot and no longer describes the repository. As of the audit-time `HEAD` (after `TC-002`):
+
+- **`TC-001` (implemented, verified):** `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`, `src/styles/terminal.css` (extracted from the baseline `<style>` block with the verified `*` universal selector and all CRT tokens preserved), and `tests/unit/smoke.test.ts` all exist and pass.
+- **`TC-002` (implemented, verified):** `src/main.ts` (shell bootstrap exposing `mountApp()` with mount isolation, tool switching, and keyboard routing), `src/core/tool-registry.ts` (now a full runtime module: the `ToolDefinition` contract plus `createToolRegistry()` with duplicate-id/shortcut validation, `resolveShortcut()` covering `'1'`..`'9'`, `'0'`, `'alt+1'`..`'alt+3'`, `cycle()`, and the `isFormControl()` input-focus guard), `src/core/storage.ts` (`devToolbox.prefs.v1` schema validation, unknown-key/invalid-value dropping, corrupt-JSON reset, and `devToolbox.tool` migration per `NFR-SEC-03`), `src/core/clipboard.ts`, `src/ui/components.ts` (safe `createElement`/`textContent` builders), `src/tools/index.ts`, and seven `<tool-id>/<tool-id>.{core,view}.ts` pairs for `json`, `base64`, `url`, `hash`, `uuid`, `ts`, `case`.
+- **`index.html`** is now the minimal Vite entry point (`<div id="app">` + module script); the static panel markup and inline IIFE were replaced by the registry-driven shell during `TC-002` (this file change accompanied `TC-002` even though its Target Areas listed it under `TC-001`; see the `TC-002` implementation note).
+- **Tests:** `tests/unit/smoke.test.ts`, `tests/unit/legacy-tools.test.ts`, `tests/unit/storage.test.ts`, `tests/integration/shell.test.ts` — 77 tests, all passing; coverage thresholds (`src/tools/**/*.core.ts` ≥ 90% line/branch, `src/core/**/*.ts` ≥ 85% line) are active in `vitest.config.ts` and met.
+- **Verification at audit time:** `npm run typecheck`, `npm run test`, `npm run test:coverage`, and `npm run build` all pass; a real-browser check of the production build via `vite preview` confirmed CSS-level panel hiding, shortcuts `1`–`7`, `[`/`]` cycling, the legacy storage migration, the paused/resumed `ts` live clock, and that `localStorage` holds only `devToolbox.prefs.v1`.
+- **Not yet present (by design, upcoming tasks):** PWA manifest, Service Worker, and local icons (`TC-003`); the six new tools `TOOL-01`..`TOOL-06` (`TC-004`–`TC-009`); Playwright E2E and offline verification (`TC-010`).
 
 ---
 
@@ -152,14 +166,14 @@ sequenceDiagram
 ### 4.1 Directory & Module Layering
 The application shell, pure tool logic, DOM views, workers, and PWA assets are separated into isolated modules (full tree in `AGENTS.md` §4):
 - `src/main.ts` — sole bootstrap: shell mount, tool registration, SW registration & update banner.
-- `src/core/` — framework-free shared services: `tool-registry.ts` (the `ToolDefinition` contract; pre-existing type-only module), `storage.ts` (the only `localStorage` access point), `clipboard.ts` (copy + `#toast`).
+- `src/core/` — framework-free shared services: `tool-registry.ts` (the `ToolDefinition` contract plus the runtime `createToolRegistry()` implementation — extended in `TC-002` from the pre-audit type-only declarations; see §2.4), `storage.ts` (the only `localStorage` access point), `clipboard.ts` (copy + `#toast`).
 - `src/ui/components.ts` — safe terminal UI builders (header, output, copy, clear, banner).
 - `src/tools/<id>/<id>.core.ts` — pure, DOM-free, browser-storage-free computation returning discriminated results (`{ ok: true, ... } | { ok: false, error }`).
 - `src/tools/<id>/<id>.view.ts` — DOM view implementing `ToolDefinition` and delegating all computation to the core module (or a worker).
 - `src/workers/regex.worker.ts` — the only Web Worker (regex isolation, `ADR-0007`).
 
 ### 4.2 ToolDefinition Contract
-The pre-existing `src/core/tool-registry.ts` already declares the ratified contract: `id`, `badge`, `navLabel`, `title`, `subtitle`, `description`, `category`, optional `shortcutKey`, and `mount(container, ctx)` returning `void | (() => void)` (a cleanup callback, used e.g. to clear the `ts` tool's 1-second interval on tool switch). `ToolContext` provides `copy()` and `setStatusHint()`. All 13 tools implement this single contract; adding a tool requires creating `src/tools/<new>/` and appending one entry to `src/tools/index.ts`.
+`src/core/tool-registry.ts` declares the ratified contract — `id`, `badge`, `navLabel`, `title`, `subtitle`, `description`, `category`, optional `shortcutKey`, and `mount(container, ctx)` returning `void | (() => void)` (a cleanup callback, used e.g. to clear the `ts` tool's 1-second interval on tool switch) — and, since `TC-002`, supplies the runtime registry built on that contract. `ToolContext` provides `copy()` and `setStatusHint()`. All 13 target tools implement this single contract (the 7 legacy tools are registered today; the 6 new tools register per `TC-004`–`TC-009`); adding a tool requires creating `src/tools/<new>/` and appending one entry to `src/tools/index.ts` with its explicit `shortcutKey`.
 
 ### 4.3 Dependency Policy
 Native browser APIs are used wherever sufficient (JWT decode, regex, JSON, crypto); the five audited runtime libraries (`diff`, `yaml`, `smol-toml`, `cronstrue`, `sql-formatter`) are locally bundled pure-ESM packages selected in `ADR-0004`. No other runtime packages are permitted. Library behavior is verified by tests, not assumed — notably: `yaml`'s `schema: 'core'` does **not** by itself reject unknown tags (see 6.2), and `smol-toml` requires `integersAsBigInt: true` to parse 64-bit integers beyond `Number.MAX_SAFE_INTEGER` (see TC-007).
@@ -170,7 +184,7 @@ Native browser APIs are used wherever sufficient (JWT decode, regex, JSON, crypt
 
 - `src/main.ts` registers all 13 `ToolDefinition` objects in a single declarative array (`src/tools/index.ts`), dynamically generating navigation buttons, panel containers, and keyboard shortcut mappings.
 - **Keyboard shortcuts (13 tools):** `1`–`9` map to tools 1–9 (`json`…`regex`), `0` maps to tool 10 (`diff`), `Alt+1`/`Alt+2`/`Alt+3` map to tools 11–13 (`converter`, `cron`, `sql`), and `[` / `]` cycle previous/next. Legacy keys `1`–`7` keep their exact baseline tool mapping (verified against `TOOL_META` order). Shortcuts apply only when focus is outside `INPUT`, `TEXTAREA`, and `SELECT`.
-- **Open item:** the pre-existing `tool-registry.ts` doc-comment suggests "Alt+letter or click for all" for tools beyond the top 10. `ADR-0003` is authoritative (`Alt+1`..`Alt+3`, `[` / `]` cycling); TC-002 must update the comment to match during implementation. *(Documentation-only discrepancy — no decision required, but noted for traceability.)*
+- **Resolved item (closed by `TC-002`, verified 2026-12-07):** the pre-existing `tool-registry.ts` doc-comment previously suggested "Alt+letter or click for all" for tools beyond the top 10. The `TC-002` implementation updated the comment to match `ADR-0003` exactly (`'1'`..`'9'`, `'0'` for tools 1–10; `'alt+1'`..`'alt+3'` for tools 11–13; `[` / `]` cycling handled by the shell, not stored on a tool definition), and `tests/integration/shell.test.ts` verifies the corresponding `resolveShortcut()` behavior. No open discrepancy remains.
 - Errors thrown inside one tool's `mount()` are isolated by a shell boundary wrapper so a single broken tool cannot take down the shell.
 
 ---
