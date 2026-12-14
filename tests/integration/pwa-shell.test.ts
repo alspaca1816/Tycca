@@ -111,6 +111,30 @@ describe('service-worker update banner', () => {
     expect(updateButton().disabled).toBe(true);
     expect(updateButton().getAttribute('aria-busy')).toBe('true');
   });
+
+  it('reports update failures and restores the update control', async () => {
+    const registrar = createRegistrar();
+    registrar.update.mockRejectedValueOnce(new Error('update failed'));
+    mountWithPwa(registrar, { onLine: true, serviceWorker: {} });
+    await vi.waitFor(() => expect(registrar.options).toBeDefined());
+
+    registrar.options?.onNeedRefresh?.();
+    expect(banner().hidden).toBe(false);
+
+    updateButton().click();
+
+    expect(registrar.update).toHaveBeenCalledTimes(1);
+    expect(registrar.update).toHaveBeenCalledWith(true);
+    expect(updateButton().disabled).toBe(true);
+    expect(updateButton().getAttribute('aria-busy')).toBe('true');
+
+    await vi.waitFor(() => expect(updateButton().disabled).toBe(false));
+
+    expect(updateButton().getAttribute('aria-busy')).toBeNull();
+    expect(text('status-sw')).toBe('update failed');
+    expect(document.getElementById('status-sw')?.dataset.state).toBe('error');
+    expect(banner().hidden).toBe(false);
+  });
 });
 
 describe('network and offline-readiness status', () => {

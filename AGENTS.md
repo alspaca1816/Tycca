@@ -48,7 +48,8 @@ project-root/
 │   │   ├── storage.ts          # Safe UI preferences helper (devToolbox.prefs.v1)
 │   │   └── clipboard.ts        # Clipboard API + fallback + toast notification
 │   ├── ui/
-│   │   └── components.ts       # Shared terminal UI builders (header, out, copy, clear, banner)
+│   │   ├── components.ts       # Shared terminal UI builders (header, out, copy, clear, banner)
+│   │   └── pwa.ts               # PWA banner + network/SW status controller
 │   ├── workers/
 │   │   └── regex.worker.ts     # Isolated regex execution worker
 │   └── tools/
